@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Someone Special <3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background: linear-gradient(180deg, #fff0f5 0%, #ffe4e1 100%);
+        }
+
+        @keyframes flap-l {
+            0%, 100% { transform: rotate(0deg) scale(1); filter: brightness(100%); }
+            50% { transform: rotate(-25deg) scale(1.15); filter: brightness(110%); }
+        }
+        @keyframes flap-r {
+            0%, 100% { transform: rotate(0deg) scale(1); filter: brightness(100%); }
+            50% { transform: rotate(25deg) scale(1.15); filter: brightness(110%); }
+        }
+        .wing-l { animation: flap-l 0.5s ease-in-out infinite; transform-origin: right; }
+        .wing-r { animation: flap-r 0.5s ease-in-out infinite; transform-origin: left; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .floating-animation { 
+            animation: float 2s ease-in-out infinite; 
+            filter: drop-shadow(0 0 10px rgba(255, 192, 203, 0.8));
+        }
+
+        .bg-heart {
+            position: absolute;
+            bottom: -10%;
+            color: #ffb6c1;
+            opacity: 0.6;
+            animation: float-up 10s linear infinite;
+        }
+        @keyframes float-up {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="h-screen flex items-center justify-center overflow-hidden relative">
+    
+    <div id="bg-hearts-container" class="absolute inset-0 pointer-events-none z-0"></div>
+
+    <audio id="sfx-miss" src="" preload="auto"></audio> 
+    <audio id="sfx-success" src="" preload="auto"></audio>
+
+
+    <div id="static-card" class="bg-white/80 backdrop-blur-sm p-8 rounded-[2rem] shadow-2xl border-4 border-pink-100 flex flex-col items-center w-80 h-60 text-center z-10 transition-all">
+        <h2 class="text-pink-500 font-bold mb-3 text-3xl drop-shadow-sm">มีข้อความถึงคุณ!</h2>
+        <p id="hint-text" class="text-gray-500 text-base font-medium">ลองจับจดหมายบินได้ดูสิ... <br>ถ้าทำได้นะ 😜</p>
+    </div>
+
+    <div id="envelope-move-container" 
+         class="fixed z-50 transition-all duration-500 ease-out cursor-pointer"
+         style="top: 65%; left: 50%; transform: translate(-50%, -50%);"
+         onclick="handleEnvelopeClick(event)"> <div class="floating-animation flex flex-col items-center">
+            <div class="relative flex items-center justify-center">
+                <svg class="wing-l w-16 h-14 fill-pink-50 opacity-95 -mr-5 drop-shadow-md" viewBox="0 0 100 100">
+                    <path d="M100,50 C80,0 20,10 5,40 C0,60 40,90 100,50" stroke="#FF69B4" stroke-width="2"/>
+                </svg>
+                
+                <div class="text-8xl drop-shadow-2xl select-none relative z-10">💌</div>
+                
+                <svg class="wing-r w-16 h-14 fill-pink-50 opacity-95 -ml-5 drop-shadow-md" viewBox="0 0 100 100">
+                    <path d="M0,50 C20,0 80,10 95,40 C100,60 60,90 0,50" stroke="#FF69B4" stroke-width="2"/>
+                </svg>
+            </div>
+            <p id="bubble" class="mt-4 bg-white px-4 py-2 rounded-full text-sm text-pink-600 shadow-lg border-2 border-pink-100 font-bold opacity-0 transition-opacity whitespace-nowrap">แฮ่! ไม่ได้แอ้มหรอก</p>
+        </div>
+    </div>
+
+    <div id="success-screen" class="hidden fixed inset-0 flex flex-col items-center justify-center text-center p-4 bg-pink-100/90 backdrop-blur-lg z-[100]">
+        <img src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExamd1Zmx6N3lxaGlsN3plYjJmZm1iMGtlbHJpOWFsbXkwaWpvNGVmbSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/MaF9T79ooQiH6kcdjh/giphy.gif" 
+             alt="Flower" class="w-64 h-64 rounded-[2rem] shadow-2xl mb-6 object-cover border-4 border-white rotate-3 hover:rotate-0 transition-transform duration-500">
+        <h1 class="text-5xl font-bold text-pink-600 mb-3 drop-shadow-md"หวา โดนจับได้ซะละ</h1>
+        <p class="text-pink-500 text-xl font-medium">อันนี้ดอกไม้ให้คนเก่งนะ <3</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        let clickCount = 0;
+        const maxEscapes = 8;
+        const container = document.getElementById('envelope-move-container');
+        const bubble = document.getElementById('bubble');
+        const successScreen = document.getElementById('success-screen');
+        const sfxMiss = document.getElementById('sfx-miss');
+        const sfxSuccess = document.getElementById('sfx-success');
+
+        function createFloatingHearts() {
+            const heartsContainer = document.getElementById('bg-hearts-container');
+            for (let i = 0; i < 20; i++) {
+                const heart = document.createElement('div');
+                heart.classList.add('bg-heart');
+                heart.innerHTML = '❤';
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                heart.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                heart.style.animationDelay = (Math.random() * 5) + 's';
+                heartsContainer.appendChild(heart);
+            }
+        }
+        createFloatingHearts();
+
+        function handleEnvelopeClick(event) {
+            clickCount++;
+
+            if (clickCount <= maxEscapes && sfxMiss.src) sfxMiss.play();
+
+            confetti({
+                particleCount: 15,
+                spread: 60,
+                origin: { x: event.clientX / window.innerWidth, y: event.clientY / window.innerHeight },
+                colors: ['#ff69b4', '#ff1493'],
+                shapes: ['heart'],
+                ticks: 100,
+                gravity: 0.5,
+                scalar: 0.8
+            });
+
+            if (clickCount <= maxEscapes) {
+                moveEnvelope();
+                updateUI();
+            } else {
+                showSuccess();
+            }
+        }
+
+        function moveEnvelope() {
+            const padding = 150;
+            const x = padding + Math.random() * (window.innerWidth - padding * 2);
+            const y = padding + Math.random() * (window.innerHeight - padding * 2);
+            const rotate = (Math.random() - 0.5) * 60;
+
+            container.style.left = `${x}px`;
+            container.style.top = `${y}px`;
+            container.style.transform = `translate(-50%, -50%) rotate(${rotate}deg) scale(${0.9 + Math.random() * 0.2})`;
+        }
+
+        function updateUI() {
+            bubble.style.opacity = "1";
+            const taunts = ["แฮ่! ไม่ได้แอ้ม", "ช้าไปนะ!", "ทางนี้ๆ 🤪", "จับไม่ได้หรอก!", "ว้ายยยย"];
+            bubble.innerText = taunts[Math.floor(Math.random() * taunts.length)];
+
+            if (clickCount === 1) {
+                const hint = document.getElementById('hint-text');
+                hint.innerHTML = "อ้าว! น้องบินหนีไปแล้ว <br> <b>จับให้ได้สิ!</b>";
+                hint.classList.remove('text-gray-500');
+                hint.classList.add('text-pink-400');
+            }
+
+            if(clickCount === maxEscapes) {
+                bubble.innerText = "โอเคๆ ยอมแล้วจ้า!";
+                bubble.classList.add('text-red-500', 'border-red-200');
+            }
+        }
+
+        function showSuccess() {
+            container.style.display = 'none';
+            document.getElementById('static-card').style.opacity = '0';
+            successScreen.classList.remove('hidden');
+            
+            if (sfxSuccess.src) sfxSuccess.play();
+
+            const duration = 4 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({ particleCount: 8, angle: 60, spread: 70, origin: { x: 0 }, shapes: ['heart', 'circle'], colors: ['#ff69b4', '#ffc0cb', '#ffffff'] });
+                confetti({ particleCount: 8, angle: 120, spread: 70, origin: { x: 1 }, shapes: ['heart', 'circle'], colors: ['#ff69b4', '#ffc0cb', '#ffffff'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+    </script>
+</body>
+</html>
